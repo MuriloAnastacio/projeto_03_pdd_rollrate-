@@ -39,6 +39,7 @@ carteira["bucket"] = carteira["dias_atraso"].apply(bucket_dpd)
 # Matriz de Roll Rate
 # -------------------------
 
+# Cada linha é a faixa de origem; os valores seguem a ordem das faixas de destino.
 transicoes = {
     "A - Adimplente": [0.85, 0.10, 0.03, 0.01, 0.01],
     "B - 1-30": [0.30, 0.40, 0.20, 0.07, 0.03],
@@ -49,14 +50,20 @@ transicoes = {
 
 estagios = list(transicoes.keys())
 
-matriz_rollrate = pd.DataFrame(transicoes, index=estagios)
+matriz_rollrate = pd.DataFrame.from_dict(
+    transicoes, orient="index", columns=estagios
+)
+
+# As probabilidades de saída de cada faixa precisam somar 100%
+assert np.allclose(matriz_rollrate.sum(axis=1), 1)
 
 # -------------------------
 # Estimativa de PD
 # -------------------------
 
-pd_bucket = matriz_rollrate.loc["E - 90+"]
-pd_estimada = pd_bucket / pd_bucket.sum()
+# PD de cada faixa = probabilidade de estar em 90+ no período seguinte.
+# Já é uma probabilidade por faixa de origem: não deve ser normalizada entre faixas.
+pd_estimada = matriz_rollrate["E - 90+"]
 
 # -------------------------
 # Cálculo PDD
